@@ -1,6 +1,6 @@
 # MIDI SysEx Tutorial
 
-Sourced from 
+NOTE: Not my content.  This has been sourced from Eddie Lotter's site at https://www.2writers.com/eddie/TutSysEx.htm 
 
 In an effort to bring System Exclusive (SysEx) messages to the masses, I embarked on a mission to produce this tutorial which will help people plumb the depths of this wonderful and powerful area of MIDI.
 
@@ -19,8 +19,11 @@ The idea of SysEx is to change settings in a synth that cannot be accessed by an
 
 The Roland SysEx message is made up of nine parts. All notation is in hex, but without the trailing "h" for simplicity's sake.
 
+```
 [1]  [2]  [3]  [4]  [5]  [6]      [7]  [8]  [9]
 F0   41   10   42   12   40007F   00   41   F7
+```
+
 I will discuss each part briefly before going into detail on the usage of SysEx messages.
 
 Parts [1], [2] and [9] are part of the MIDI specification and are required by all SysEx messages. What is in between is specific to the manufacturer, identified by part [2], which is 41h in Roland's case.
@@ -41,34 +44,40 @@ That, in a nutshell, is what a SysEx message is made up of. If you're still a li
 
 Example 1 : The GS reset. (or Sending a single byte.)
 
+```
 [1]  [2]  [3]  [4]  [5]  [6]      [7]  [8]  [9]
 F0   41   10   42   12   40007F   00   41   F7
+```
 Open your text books...er...manuals to the address map for your synth. If it is a GS synth, run your finger down the left most column (which usually contains the address location) and find 40 00 7F. Different manuals describe it differently (how consistent!) but in essence it is the famous GS Reset. (The SC-88 manual describes it as "MODE SET 00=GS Reset")
 
 What this message is telling the synth is "put the value 00h at address 40007F". What the synth does in this particular instance is perform an initialization.
 
 Example 2 : Patch Change. (or Sending more than one byte.)
-
+```
 [1]  [2]  [3]  [4]  [5]  [6]      [7]   [8]  [9]
 F0   41   10   42   12   401100   0801  26   F7
+```
 We can send more than one byte of data in a single SysEx message. This is very useful when we want to set the value of several settings that follow each other in the address map. By sending more than one byte in part [7], which is the data part, the first byte will be put in the address specified and the following bytes in each successive address location. Each address location can only hold one byte of data.
 
 In the example above we are putting the value 08h into address 401100h and the value 01h into address 401101h. Think about it this way, if we send more than one byte to an address then each successive byte will be put in the address below the previous one in the map in the manual.
 
 For the above example, the SC-88 manual has the following in the address map:
 
+```
 Address(H)  Size (H)  Data (H)  Parameter     Description
 ----------  --------  --------  -----------   -----------------
 40 1x 00    00 00 02  00 - 7F   Tone Number   CC#00 Value 0-127
 40 1x 01#             00 - 7F                 P.C. Value 1-128
+```
+
 A quick time out here to explain the manual notation:
 
 1. x in the address represents the synth part number, 1 though F.
       Thus x=1 for part 1,
       hence 40 11 00 is the start address for part 1.
-2. # in the address means that we cannot send data to this address, we
+2. \# in the address means that we cannot send data to this address, we
       must send multiple bytes to a previous address that does not have a #.
-3. CC#00 is the GS variation number.
+3. CC\#00 is the GS variation number.
 4. P.C. is the regular patch change.
 Now you can see how 08h goes to the address specified in the SysEx message, and 01h goes to the next address.
 
@@ -78,9 +87,11 @@ If there is anything you do not understand, please e-mail me and try as best pos
 
 Example 3 : Receiving data. (or What are you thinking?)
 
-
+```
 [1]  [2]  [3]  [4]  [5]  [6]      [7]      [8]  [9]
 F0   41   10   42   11   401100   000002   2D   F7
+```
+
 To find out what value(s) your synth has in an address (or range of addresses) we use the 11h value in part [5].
 
 Part [6] identifies the start address that we're interested in.
@@ -111,29 +122,39 @@ Calculating the checksum follows a simple formula which is easily learned and ap
 
 Here is a practical example:
 
-
+```
 [1]  [2]  [3]  [4]  [5]  [6]      [7]   [8]  [9]
 F0   41   10   42   12   401100   4163  0B   F7
+```
+
 Remember the checksum is only calculated from the address [6] and the data [7], thus we need only look at 40 11 00 41 63 in this example.
 
 1. Convert hex to decimal:
+```
    40h = 64
    11h = 17
    00h = 0
    41h = 65
    63h = 99
+```
 
 2. Add values, keeping result under 128:
+```
    64 + 17 = 81
    81 + 0 = 81
    81 + 65 = 146 ( 146 - 128 = 18 )
    18 + 99 = 117
+```
 
 3. Subtract answer from 128
+```
    128 - 117 = 11
+```
 
 4. Covert to hex:
+```
    11 = 0Bh
+```
 
 It's that simple! Part [8] is the checksum and is indeed 0Bh in this instance.
 
@@ -142,28 +163,37 @@ The manual shows a different method which involves slightly more complicated ari
 In essence it involves adding all the values together, dividing by 128 and subtracting the remainder from 128, if the remainder is greater than 0. Thus:
 
 1. Convert hex to decimal:
+```
    40h = 64
    11h = 17
    00h = 0
    41h = 65
    63h = 99
+```
 
 2. Add values:
+```
    64 + 17 + 0 + 65 + 99 = 245
+```
 
 3. Divide by 128
+```
    245 / 128 = 1 remainder 117
+```
 
 4. Subtract remainder from 128, if remainder is not 0*
+```
    128 - 117 = 11
+```
 
 5. Covert to hex:
+```
    11 = 0Bh
-*If the remainder is 0 then the checksum is 0.
+```
+
+* If the remainder is 0 then the checksum is 0.
 If you know for a fact that I have made any mistakes above, please let me know.
 
 Feed back on clarity and semantics will also be greatly appreciated.
 
 Thanks, Eddie Lotter
-
-What is Hexadecimal? MIDI Tutorials Selecting Roland Capital Tones and Variations
